@@ -17,6 +17,8 @@ const COUNTRY_NAMES = {
   ROU: "Romania", RSA: "South Africa", RUS: "Russia", SLO: "Slovenia", SRB: "Serbia", SUI: "Switzerland",
   SVK: "Slovakia", SWE: "Sweden", TPE: "Chinese Taipei", TUN: "Tunisia", TUR: "Turkey", UKR: "Ukraine",
   URU: "Uruguay", USA: "United States", UZB: "Uzbekistan", VEN: "Venezuela",
+  // Former countries, used in the Open Era tabs.
+  TCH: "Czechoslovakia", FRG: "West Germany", SCG: "Serbia and Montenegro",
 };
 
 // The ranking source uses 3-letter sports codes; flag images are named by 2-letter ISO codes.
@@ -28,6 +30,7 @@ const FLAG_CODES = {
   LUX: "lu", MEX: "mx", MON: "mc", NED: "nl", NOR: "no", NZL: "nz", PAR: "py", PER: "pe", POL: "pl",
   POR: "pt", ROU: "ro", RSA: "za", RUS: "ru", SLO: "si", SRB: "rs", SUI: "ch", SVK: "sk", SWE: "se",
   TPE: "tw", TUN: "tn", TUR: "tr", UKR: "ua", URU: "uy", USA: "us", UZB: "uz", VEN: "ve",
+  TCH: "cz", FRG: "de",     // Czechoslovakia used today's Czech flag
 };
 
 function countryName(code) {
@@ -294,6 +297,113 @@ function renderMasters() {
     </div>`;
 }
 
+// ---------- Open Era tabs ----------
+// Data comes from open-era.js.
+
+const SLAMS = [
+  { key: "ao", short: "AO", name: "Australian Open" },
+  { key: "rg", short: "RG", name: "Roland Garros" },
+  { key: "wim", short: "W", name: "Wimbledon" },
+  { key: "uso", short: "USO", name: "US Open" },
+];
+
+// For a list already sorted by value(item): "1", "2", ... with ties shown as "T5".
+function positions(list, value) {
+  const values = list.map(value);
+  return values.map(v => (values.indexOf(v) !== values.lastIndexOf(v) ? "T" : "") + (values.indexOf(v) + 1));
+}
+
+function renderNo1() {
+  const rows = [...NO1_WEEKS].sort((a, b) => b.weeks - a.weeks);
+  const position = positions(rows, p => p.weeks);
+  document.getElementById("no1").innerHTML = `
+    <div class="card">
+      <h2>Weeks at world No. 1</h2>
+      <p class="muted">All ${rows.length} players who have been ranked No. 1 since the ATP rankings began in 1973.</p>
+      <div class="table-scroll">
+      <table>
+        <thead><tr>
+          <th class="num">#</th><th>Player</th><th class="center">Country</th>
+          <th class="num">Height</th><th>Plays</th><th>Backhand</th><th class="num">Weeks</th>
+        </tr></thead>
+        <tbody>${rows.map((p, i) => `
+          <tr>
+            <td class="num">${position[i]}</td>
+            <td>${p.name}</td>
+            <td class="center">${flag(p.country)}</td>
+            <td class="num">${p.height === null ? "-" : p.height + " cm"}</td>
+            <td>${handLabel(p.hand)}</td>
+            <td>${backhandLabel(p.backhand)}</td>
+            <td class="num total">${p.weeks}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>
+      </div>
+    </div>`;
+}
+
+function renderTitles() {
+  // Count each champion's titles. Years are in order, so the country ends up as the latest one.
+  const players = {};
+  SLAM_CHAMPIONS.forEach(season => SLAMS.forEach(slam => season[slam.key].forEach(([name, country]) => {
+    const p = players[name] = players[name] || { name, ao: 0, rg: 0, wim: 0, uso: 0, total: 0 };
+    p.country = country;
+    p[slam.key] += 1;
+    p.total += 1;
+  })));
+
+  const rows = Object.values(players).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+  const position = positions(rows, p => p.total);
+  document.getElementById("titles").innerHTML = `
+    <div class="card">
+      <h2>Open Era Grand Slam titles</h2>
+      <p class="muted">${rows.length} men's singles champions. Only titles won in the Open Era (from 1968) count.
+        AO = Australian Open, RG = Roland Garros, W = Wimbledon, USO = US Open.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th class="num">#</th><th>Player</th><th class="center">Country</th>
+            ${SLAMS.map(s => `<th class="num">${s.short}</th>`).join("")}<th class="num">Total</th>
+          </tr></thead>
+          <tbody>${rows.map((p, i) => `
+            <tr>
+              <td class="num">${position[i]}</td>
+              <td>${p.name}</td>
+              <td class="center">${flag(p.country)}</td>
+              ${SLAMS.map(s => `<td class="num">${p[s.key] || "-"}</td>`).join("")}
+              <td class="num total">${p.total}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function renderChampions() {
+  const cell = list => list.length
+    ? list.map(([name, country]) => `<div class="champion">${flag(country)} ${name}</div>`).join("")
+    : '<span class="muted">-</span>';
+
+  const newestFirst = [...SLAM_CHAMPIONS].reverse();
+  document.getElementById("champions").innerHTML = `
+    <div class="card">
+      <h2>Grand Slam champions by year</h2>
+      <p class="muted">Every men's singles champion of the Open Era, newest first. "-" means not held or not played yet.
+        The 1968 Australian Open was played before the Open Era, and 1977 had two Australian Opens (January, then December).</p>
+      <div class="table-scroll">
+        <table class="champions-table">
+          <thead><tr><th>Year</th>${SLAMS.map(s => `<th>${s.name}</th>`).join("")}</tr></thead>
+          <tbody>${newestFirst.map(season => `
+            <tr>
+              <td class="total">${season.year}</td>
+              ${SLAMS.map(s => `<td>${cell(season[s.key])}</td>`).join("")}
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
 // ---------- Tab switching ----------
 
 function setupTabs() {
@@ -342,7 +452,7 @@ function renderMeta() {
 // ---------- Start ----------
 // Each step runs on its own, so one problem can't blank the whole page.
 
-[renderMeta, renderTop100, renderLefties, renderOneHanders, renderCountries, renderHeight, renderSlams, renderMasters, setupTabs, setupThemeToggle]
+[renderMeta, renderTop100, renderLefties, renderOneHanders, renderCountries, renderHeight, renderSlams, renderMasters, renderNo1, renderTitles, renderChampions, setupTabs, setupThemeToggle]
   .forEach(step => {
     try {
       step();

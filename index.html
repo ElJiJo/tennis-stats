@@ -28,6 +28,7 @@
 
   <!-- Tab buttons: data-tab must match the id of a <section> below -->
   <nav class="tabs">
+    <span class="tabs-label">Current</span>
     <button data-tab="top100" class="active">Top 100</button>
     <button data-tab="lefties">Left-handers</button>
     <button data-tab="onehanders">One-handed backhand</button>
@@ -35,6 +36,12 @@
     <button data-tab="height">Average height</button>
     <button data-tab="slams">Grand Slam winners</button>
     <button data-tab="masters">Masters 1000</button>
+  </nav>
+  <nav class="tabs tabs-second">
+    <span class="tabs-label">Open Era</span>
+    <button data-tab="no1">Weeks at No. 1</button>
+    <button data-tab="titles">Grand Slam titles</button>
+    <button data-tab="champions">Champions by year</button>
   </nav>
 
   <main>
@@ -45,6 +52,9 @@
     <section id="height" class="panel"></section>
     <section id="slams" class="panel"></section>
     <section id="masters" class="panel"></section>
+    <section id="no1" class="panel"></section>
+    <section id="titles" class="panel"></section>
+    <section id="champions" class="panel"></section>
   </main>
 
   <footer>
@@ -55,6 +65,7 @@
   <script src="players.js"></script>
   <script src="grand-slams.js"></script>
   <script src="masters.js"></script>
+  <script src="open-era.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

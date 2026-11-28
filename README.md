@@ -27,6 +27,15 @@ or a player's titles would go down, the script leaves `grand-slams.js` as it was
 `GRAND SLAMS NOT UPDATED` plus the reason in the Action's log. Wikipedia can take a few days to
 record a new title, so the tab may lag a Slam by up to a week.
 
+## Open Era tabs (automatic)
+
+The second row of tabs reads `open-era.js`: weeks at No. 1 for every player who has held it, and
+every men's singles Grand Slam champion since April 1968, both from Wikipedia. The weekly run
+refreshes it. If a page can't be read, or titles or weeks would go down, the file is kept as it
+was and the Action's log says `OPEN ERA NOT UPDATED`.
+
+Height, handedness and backhand of retired No. 1 players are kept by hand in `no1-details.json`.
+
 ## Masters 1000 tab (automatic)
 
 The weekly run also refreshes `masters.js`: the singles champions of the current year's nine

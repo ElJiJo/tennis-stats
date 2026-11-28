@@ -10,6 +10,7 @@ It also refreshes grand-slams.js (active Grand Slam winners and their titles) fr
 Wikipedia's year-by-year table of Grand Slam champions; see update_grand_slams() below.
 And masters.js (this year's Masters 1000 champions) from Wikipedia's page for the season;
 see update_masters() below.
+And open-era.js (weeks at No. 1, Slam champions since 1968); see update_open_era() below.
 
 If a player in the new top 100 is not in player-details.json, the script looks
 them up on Wikipedia and saves the result there (entries marked "auto"). If
@@ -460,6 +461,195 @@ def update_masters(ranking_page):
         print(f"\nMASTERS NOT UPDATED ({type(e).__name__}: {e}); masters.js kept as it was.")
 
 
+# ---------- Open Era statistics (open-era.js) ----------
+# Weeks at No. 1 and every Slam champion since April 1968, both from Wikipedia.
+
+NO1_PAGE = "List of ATP number 1 ranked singles tennis players"
+
+# Flag names used on Wikipedia -> the 3-letter codes the site uses.
+FLAG_NAMES = {
+    "Argentina": "ARG", "Australia": "AUS", "Austria": "AUT", "Brazil": "BRA", "Chile": "CHI",
+    "Croatia": "CRO", "Czechoslovakia": "TCH", "Czech Republic": "CZE", "Ecuador": "ECU",
+    "France": "FRA", "Germany": "GER", "West Germany": "FRG", "United Kingdom": "GBR",
+    "Great Britain": "GBR", "Italy": "ITA", "Netherlands": "NED", "Romania": "ROU",
+    "Russia": "RUS", "Serbia": "SRB", "FR Yugoslavia": "SCG", "Serbia and Montenegro": "SCG",
+    "South Africa": "RSA", "Spain": "ESP", "Sweden": "SWE", "Switzerland": "SUI",
+    "United States": "USA",
+}
+
+
+class _GridParser(HTMLParser):
+    """Like _TableParser, but also keeps each cell's flag and its row/column span."""
+
+    def __init__(self):
+        super().__init__()
+        self.tables, self._row, self._cell, self._skip = [], None, None, 0
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "table":
+            self.tables.append([])
+        elif tag == "tr" and self.tables:
+            self._row = []
+            self.tables[-1].append(self._row)
+        elif tag in ("td", "th") and self._row is not None:
+            self._cell = {"text": [], "flag": "", "rows": int(attrs.get("rowspan") or 1),
+                          "cols": int(attrs.get("colspan") or 1)}
+        elif tag == "img" and self._cell is not None and not self._cell["flag"]:
+            self._cell["flag"] = attrs.get("alt") or ""
+        elif tag in ("sup", "style", "script"):
+            self._skip += 1
+
+    def handle_endtag(self, tag):
+        if tag in ("td", "th") and self._cell is not None and self._row is not None:
+            text = "".join(self._cell["text"]).replace("\xa0", " ")
+            self._cell["text"] = re.sub(r"\s+", " ", text).strip()
+            self._row.append(self._cell)
+            self._cell = None
+        elif tag in ("sup", "style", "script") and self._skip:
+            self._skip -= 1
+
+    def handle_data(self, data):
+        if self._cell is not None and not self._skip:
+            self._cell["text"].append(data)
+
+
+def grids(page_html):
+    """Every table as a plain grid: a cell spanning several rows or columns is repeated."""
+    parser = _GridParser()
+    parser.feed(page_html)
+    result = []
+    for table in parser.tables:
+        grid, pending = [], {}                      # pending: column -> [cell, rows left]
+        for cells in table:
+            row, col, queue = [], 0, list(cells)
+            while queue or col in pending:
+                if col in pending:
+                    row.append(pending[col][0])
+                    pending[col][1] -= 1
+                    if not pending[col][1]:
+                        del pending[col]
+                    col += 1
+                    continue
+                cell = queue.pop(0)
+                for _ in range(cell["cols"]):
+                    row.append(cell)
+                    if cell["rows"] > 1:
+                        pending[col] = [cell, cell["rows"] - 1]
+                    col += 1
+            grid.append(row)
+        result.append(grid)
+    return result
+
+
+def clean_name(text):
+    """'Manuel Orantes (1/1) §' -> 'Manuel Orantes'."""
+    return re.sub(r"[*†‡§#]", "", text.split("(")[0]).strip()
+
+
+def parse_champions(page_html):
+    """{year: [ao, rg, wim, uso]}, each a list of (name, country code)."""
+    def year_rows(grid):
+        return sum(1 for r in grid if len(r) >= 5 and re.match(r"\d{4}", r[0]["text"]))
+
+    years, year = {}, 0
+    for r in max(grids(page_html), key=year_rows):
+        if len(r) < 5:
+            continue
+        if m := re.match(r"\d{4}", r[0]["text"]):   # the second 1968 row has no year of its own
+            year = int(m.group(0))
+        if year < 1968:
+            continue
+        slams = years.setdefault(year, [[], [], [], []])
+        for k, cell in enumerate(r[1:5]):
+            # Champions have a flag; notes don't. The 1968 Australian Open was still amateur.
+            if not cell["flag"] or (year == 1968 and k == 0):
+                continue
+            champion = (clean_name(cell["text"]), FLAG_NAMES.get(cell["flag"], cell["flag"]))
+            if champion not in slams[k]:
+                slams[k].append(champion)
+    return years
+
+
+def parse_no1_weeks(page_html):
+    """[(name, country code, total weeks)] from the 'No. | Player | Total' table."""
+    tables = grids(page_html)
+    country = {}
+    for grid in tables:
+        for row in grid:
+            for cell in row:
+                if m := re.match(r"(.+?)\s*\(([A-Z]{3})\)", cell["text"]):
+                    country.setdefault(clean_name(m.group(1)), m.group(2))
+    for grid in tables:
+        if grid and len(grid[0]) == 3 and [c["text"] for c in grid[0][1:]] == ["Player", "Total"]:
+            weeks = []
+            for row in grid[1:]:
+                if len(row) == 3 and (m := re.match(r"\d+", row[2]["text"])):
+                    name = clean_name(row[1]["text"])
+                    weeks.append((name, country.get(name, ""), int(m.group(0))))
+            return weeks
+    return []
+
+
+def no1_details(names):
+    """{name: {height, hand, backhand}} for No. 1 players. Retired ones are kept by hand in
+    no1-details.json; newer ones come from player-details.json, then Wikipedia."""
+    known = {}
+    for filename in ("player-details.json", "no1-details.json"):
+        data = json.loads((HERE / filename).read_text(encoding="utf-8"))
+        known.update({normalize(name): d for name, d in data.items()})
+    return {name: known.get(normalize(name)) or lookup_new_player(name) or {} for name in names}
+
+
+def update_open_era():
+    """Rewrites open-era.js. Never raises: on any doubt it keeps the existing file."""
+    try:
+        def page(title):
+            return wiki_get_json({"action": "parse", "page": title, "prop": "text",
+                                  "redirects": 1})["parse"]["text"]
+
+        years = parse_champions(page(SLAM_PAGE))
+        weeks = parse_no1_weeks(page(NO1_PAGE))
+        titles = sum(len(slam) for slams in years.values() for slam in slams)
+
+        path = HERE / "open-era.js"
+        old = path.read_text(encoding="utf-8") if path.exists() else ""
+        old_titles = len(re.findall(r'\["', old))
+        old_weeks = sum(int(n) for n in re.findall(r"weeks: (\d+)", old))
+        new_weeks = sum(w for _, _, w in weeks)
+        # Both numbers can only grow, so anything smaller means the page was misread.
+        if not weeks or titles < old_titles or new_weeks < old_weeks:
+            print(f"\nOPEN ERA NOT UPDATED: read {titles} titles and {new_weeks} weeks, "
+                  f"but {old_titles} and {old_weeks} are already saved.")
+            return
+
+        def quote(value):
+            return json.dumps(value, ensure_ascii=False)
+
+        details = no1_details([n for n, _, _ in weeks])
+        week_lines = ["  { name: %s, country: %s, weeks: %d, height: %s, hand: %s, backhand: %s },"
+                      % (quote(n), quote(c), w, quote(details[n].get("height")),
+                         quote(details[n].get("hand")), quote(details[n].get("backhand")))
+                      for n, c, w in weeks]
+        champion_lines = []
+        for year, slams in sorted(years.items()):
+            parts = ", ".join(
+                "%s: [%s]" % (key, ", ".join(f"[{quote(n)}, {quote(c)}]" for n, c in slam))
+                for key, slam in zip(SLAM_KEYS, slams))
+            champion_lines.append(f"  {{ year: {year}, {parts} }},")
+
+        path.write_text(
+            "// AUTO-GENERATED by update_rankings.py - do not edit by hand.\n"
+            "// Open Era (from April 1968) statistics, from Wikipedia.\n\n"
+            "const NO1_WEEKS = [\n" + "\n".join(week_lines) + "\n];\n\n"
+            "// Men's singles champions per year. Each Slam is a list of [name, country]:\n"
+            "// empty if not held (or not played yet), two entries for the 1977 Australian Open.\n"
+            "const SLAM_CHAMPIONS = [\n" + "\n".join(champion_lines) + "\n];\n", encoding="utf-8")
+        print(f"\nopen-era.js updated: {len(weeks)} No. 1 players, {titles} Slam titles.")
+    except Exception as e:
+        print(f"\nOPEN ERA NOT UPDATED ({type(e).__name__}: {e}); open-era.js kept as it was.")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--html", help="read this saved HTML file instead of downloading")
@@ -538,6 +728,7 @@ def main():
     if not args.no_lookup:
         update_grand_slams(page)
         update_masters(page)
+        update_open_era()
     if auto_added:
         print("\nNew players added automatically (entries marked \"auto\" in player-details.json):")
         for m in auto_added:

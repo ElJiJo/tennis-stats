@@ -86,6 +86,11 @@ header h1 { margin: 0; font-size: 1.9rem; }
 .tabs button:hover { background: rgba(255, 255, 255, 0.15); }
 .tabs button.active { background: var(--yellow); color: var(--green-dark); font-weight: 600; }
 
+/* Two rows of tabs: current statistics, then Open Era */
+.tabs { align-items: center; }
+.tabs-second { border-top: 1px solid rgba(255, 255, 255, 0.2); }
+.tabs-label { color: var(--yellow); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-right: 6px; }
+
 /* ---------- Content ---------- */
 main { max-width: 820px; margin: 24px auto; padding: 0 16px; }
 
@@ -136,12 +141,19 @@ td.total { font-weight: 700; }
 .masters-champion { font-weight: 700; margin-top: 4px; }
 .masters-final { font-size: 0.85rem; margin-top: 2px; }
 
+/* ---------- Champions by year ---------- */
+.champions-table { font-size: 0.9rem; }
+.champions-table th, .champions-table td { padding: 8px 6px; }
+.champion { white-space: nowrap; }
+.champions-table .flag { width: 18px; }
+
 /* ---------- Height tab ---------- */
 .two-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 @media (max-width: 640px) {
   .two-cols { grid-template-columns: 1fr; }
   .masters-grid { grid-template-columns: 1fr; }
   .country-name { width: 110px; }
+  .tabs-label { width: 100%; text-align: center; margin: 0; }
 }
 
 footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 10px 16px 30px; }
