@@ -7,13 +7,16 @@ Open `index.html` in a browser (all the site files must be in the same folder).
 - `update_rankings.py` downloads the current ATP top 100 (rank, name, country) from
   Tennis Abstract and rewrites `players.js`. It needs only Python 3, no installs.
 - Ranking points come from ESPN's public rankings feed (not an officially documented one).
-  If it can't be read or is for a different week, points show as "-" and the Action's log
-  says `POINTS NOT UPDATED`; everything else still updates.
+  If it can't be read or is for a different week, the Action's log says `POINTS NOT UPDATED`
+  and everything else still updates. Points already saved for the same ranking date are kept;
+  otherwise they show as "-".
 - `player-details.json` holds each player's height, hand and backhand. These don't change,
-  so they are kept by hand.
-- `.github/workflows/update-rankings.yml` runs the script every Thursday at noon Eastern time and commits
-  `players.js` if the rankings changed. You can also run it from the repo's **Actions** tab
-  ("Run workflow").
+  so they only need adding once: by hand, or automatically for new players (see below).
+- `.github/workflows/update-rankings.yml` runs the script every Thursday at noon Eastern time and
+  commits any changes to `players.js`, `player-details.json`, `grand-slams.js`, `masters.js` and
+  `open-era.js`. You can also run it from the repo's **Actions** tab ("Run workflow").
+- A successful (green) run doesn't mean everything updated. Expand the **Refresh players.js**
+  step in the run's log and look for `NOT UPDATED`.
 
 ## Grand Slam winners tab (automatic)
 
@@ -57,9 +60,10 @@ season, the script keeps `masters.js` as it was and prints `MASTERS NOT UPDATED`
 Nothing to do. The script looks the player up on Wikipedia (height, hand, backhand) and saves
 them in `player-details.json`, marked `"auto"`, so the stats include them straight away.
 
-If nothing usable is found (new players sometimes have no height listed), they appear in the
-country tab, are left out of the other stats, and the lookup is retried every week. The
-workflow log names them (the website itself shows nothing). You can fill one in by hand:
+If nothing usable is found (new players sometimes have no height listed), they still appear in
+the Top 100 tab (with "-" for the missing details) and the By country tab, but are left out of
+the other stats based on those details. The lookup is retried every week, and the workflow log
+names them. You can fill one in by hand:
 
     "New Player": { "height": 185, "hand": "R", "backhand": "2H" }
 
