@@ -433,6 +433,44 @@ function renderChampions() {
     </div>`;
 }
 
+// ---------- Olympics and ATP Finals ----------
+// Data comes from finals.js.
+
+// Fills a tab with one row per edition, newest first.
+function renderFinals(id, title, intro, finals) {
+  // Unlike the champions-by-year table, names may wrap, so all three columns fit on a phone.
+  const player = (name, country) => `${flag(country)} ${name}`;
+  document.getElementById(id).innerHTML = `
+    <div class="card">
+      <h2>${title}</h2>
+      <p class="muted">${intro}</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Year</th><th>Champion</th><th>Finalist</th></tr></thead>
+          <tbody>${[...finals].reverse().map(f => `
+            <tr>
+              <td class="total">${f.year}</td>
+              <td>${player(f.champion, f.country)}</td>
+              <td>${player(f.finalist, f.finalistCountry)}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function renderOlympics() {
+  renderFinals("olympics", "Olympic champions",
+    "Men's singles gold and silver medallists since tennis returned to the Olympic Games in 1988, newest first.",
+    OLYMPIC_FINALS);
+}
+
+function renderAtpFinals() {
+  renderFinals("atpfinals", "ATP Finals champions",
+    "Singles finals of the season-ending championship since 1970, newest first, including its earlier names such as the Masters Grand Prix and the Tennis Masters Cup.",
+    ATP_FINALS);
+}
+
 // ---------- Tab switching ----------
 
 function setupTabs() {
@@ -481,7 +519,7 @@ function renderMeta() {
 // ---------- Start ----------
 // Each step runs on its own, so one problem can't blank the whole page.
 
-[renderMeta, renderTop100, setupSearch, renderLefties, renderOneHanders, renderCountries, renderHeight, renderSlams, renderMasters, renderNo1, renderTitles, renderChampions, setupTabs, setupThemeToggle]
+[renderMeta, renderTop100, setupSearch, renderLefties, renderOneHanders, renderCountries, renderHeight, renderSlams, renderMasters, renderNo1, renderTitles, renderChampions, renderOlympics, renderAtpFinals, setupTabs, setupThemeToggle]
   .forEach(step => {
     try {
       step();

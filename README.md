@@ -13,8 +13,8 @@ Open `index.html` in a browser (all the site files must be in the same folder).
 - `player-details.json` holds each player's height, hand and backhand. These don't change,
   so they only need adding once: by hand, or automatically for new players (see below).
 - `.github/workflows/update-rankings.yml` runs the script every Thursday at noon Eastern time and
-  commits any changes to `players.js`, `player-details.json`, `grand-slams.js`, `masters.js` and
-  `open-era.js`. You can also run it from the repo's **Actions** tab ("Run workflow").
+  commits any changes to `players.js`, `player-details.json`, `grand-slams.js`, `masters.js`,
+  `open-era.js` and `finals.js`. You can also run it from the repo's **Actions** tab ("Run workflow").
 - A successful (green) run doesn't mean everything updated. Expand the **Refresh players.js**
   step in the run's log and look for `NOT UPDATED`.
 
@@ -38,6 +38,13 @@ refreshes it. If a page can't be read, or titles or weeks would go down, the fil
 was and the Action's log says `OPEN ERA NOT UPDATED`.
 
 Height, handedness and backhand of retired No. 1 players are kept by hand in `no1-details.json`.
+
+## Olympic champions and ATP Finals tabs (automatic)
+
+These two Open Era tabs read `finals.js`: champion and finalist of the men's singles at every
+Olympics since 1988 and every ATP Finals since 1970, from Wikipedia. The weekly run refreshes it.
+If a page can't be read, or either list would get shorter, the file is kept as it was and the
+Action's log says `FINALS NOT UPDATED`.
 
 ## Masters 1000 tab (automatic)
 
