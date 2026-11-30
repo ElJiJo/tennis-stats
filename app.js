@@ -100,6 +100,32 @@ function percent(count) {
 // ---------- Tab 1: Top 100 rankings ----------
 // Every player in the ranking. Players that are not in player-details.json yet
 // (height is null) are shown with "-" for the details.
+// The search box above the table filters the rows by name as you type.
+
+// Lower case without accents, so "cerundolo" also finds "Cerúndolo".
+function searchKey(text) {
+  return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+}
+
+// Hides the Top 100 rows whose player name doesn't contain the typed text.
+function setupSearch() {
+  const input = document.getElementById("player-search");
+  const rows = document.querySelectorAll("#top100 tbody tr");
+  const empty = document.getElementById("no-matches");
+
+  const filter = () => {
+    const query = searchKey(input.value);
+    let matches = 0;
+    rows.forEach((row, i) => {
+      row.hidden = !searchKey(PLAYERS[i].name).includes(query);
+      if (!row.hidden) matches += 1;
+    });
+    empty.hidden = matches > 0;
+  };
+
+  input.addEventListener("input", filter);
+  filter(); // the browser may restore typed text after a reload
+}
 
 function renderTop100() {
   const rows = PLAYERS.map(p => `
@@ -116,6 +142,8 @@ function renderTop100() {
   document.getElementById("top100").innerHTML = `
     <div class="card">
       <h2>Top 100 rankings</h2>
+      <input type="search" id="player-search" class="search" placeholder="Search players by name"
+        aria-label="Search players by name" autocomplete="off">
       <div class="table-scroll">
         <table>
           <thead><tr>
@@ -125,6 +153,7 @@ function renderTop100() {
           <tbody>${rows}</tbody>
         </table>
       </div>
+      <p id="no-matches" class="muted" hidden>No players match your search.</p>
     </div>`;
 }
 
@@ -452,7 +481,7 @@ function renderMeta() {
 // ---------- Start ----------
 // Each step runs on its own, so one problem can't blank the whole page.
 
-[renderMeta, renderTop100, renderLefties, renderOneHanders, renderCountries, renderHeight, renderSlams, renderMasters, renderNo1, renderTitles, renderChampions, setupTabs, setupThemeToggle]
+[renderMeta, renderTop100, setupSearch, renderLefties, renderOneHanders, renderCountries, renderHeight, renderSlams, renderMasters, renderNo1, renderTitles, renderChampions, setupTabs, setupThemeToggle]
   .forEach(step => {
     try {
       step();
