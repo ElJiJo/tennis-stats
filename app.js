@@ -585,6 +585,84 @@ function renderCareerSlams() {
     ${levels.map(card).join("")}`;
 }
 
+// ---------- Year-end No. 1, title leaders and Davis Cup ----------
+// Data comes from history.js.
+
+// Height, handedness and backhand columns of the two player lists.
+const DETAIL_HEADS = '<th class="num">Height</th><th>Plays</th><th>Backhand</th>';
+
+function detailCells(p) {
+  return `<td class="num">${p.height === null ? "-" : p.height + " cm"}</td>
+    <td>${handLabel(p.hand)}</td>
+    <td>${backhandLabel(p.backhand)}</td>`;
+}
+
+function renderYearEnd() {
+  document.getElementById("yearend").innerHTML = `
+    <div class="card">
+      <h2>Year-end world No. 1</h2>
+      <p class="muted">The player ranked No. 1 at the end of each season since the ATP rankings began in 1973, newest first.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Year</th><th>Player</th><th class="center">Country</th>${DETAIL_HEADS}</tr></thead>
+          <tbody>${[...YEAR_END_NO1].reverse().map(p => `
+            <tr>
+              <td class="total">${p.year}</td>
+              <td>${p.name}</td>
+              <td class="center">${flag(p.country)}</td>
+              ${detailCells(p)}
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function renderLeaders() {
+  const position = positions(TITLE_LEADERS, p => p.titles);
+  document.getElementById("leaders").innerHTML = `
+    <div class="card">
+      <h2>Open Era title leaders</h2>
+      <p class="muted">The ${TITLE_LEADERS.length} men with 25 or more singles titles in the Open Era (from 1968), ordered by titles won.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th class="num">#</th><th>Player</th><th class="center">Country</th>${DETAIL_HEADS}<th class="num">Titles</th></tr></thead>
+          <tbody>${TITLE_LEADERS.map((p, i) => `
+            <tr>
+              <td class="num">${position[i]}</td>
+              <td>${p.name}</td>
+              <td class="center">${flag(p.country)}</td>
+              ${detailCells(p)}
+              <td class="num total">${p.titles}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function renderDavisCup() {
+  const team = code => `${flag(code)} ${countryName(code)}`;
+  document.getElementById("daviscup").innerHTML = `
+    <div class="card">
+      <h2>Davis Cup champions</h2>
+      <p class="muted">Finals of the men's team competition since 1968, newest first. Contract professionals were only admitted from 1973.</p>
+      <div class="table-scroll">
+        <table class="champions-table">
+          <thead><tr><th>Year</th><th>Champion</th><th>Finalist</th><th class="num">Score</th></tr></thead>
+          <tbody>${[...DAVIS_CUP_FINALS].reverse().map(f => `
+            <tr>
+              <td class="total">${f.year}</td>
+              <td>${team(f.winner)}</td>
+              <td>${team(f.runnerUp)}</td>
+              <td class="num">${f.score}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
 // ---------- Tab switching ----------
 
 function setupTabs() {
@@ -633,7 +711,7 @@ function renderMeta() {
 // ---------- Start ----------
 // Each step runs on its own, so one problem can't blank the whole page.
 
-[renderMeta, renderTop100, setupSearch, renderLefties, renderOneHanders, renderCountries, renderHeight, renderAge, renderSlams, renderMasters, renderNo1, renderTitles, renderChampions, renderOlympics, renderAtpFinals, renderCareerSlams, setupTabs, setupThemeToggle]
+[renderMeta, renderTop100, setupSearch, renderLefties, renderOneHanders, renderCountries, renderHeight, renderAge, renderSlams, renderMasters, renderNo1, renderTitles, renderChampions, renderOlympics, renderAtpFinals, renderCareerSlams, renderYearEnd, renderLeaders, renderDavisCup, setupTabs, setupThemeToggle]
   .forEach(step => {
     try {
       step();

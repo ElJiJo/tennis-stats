@@ -23,5 +23,17 @@
  "Marcelo Ríos": { "height": 175, "hand": "L", "backhand": "2H" },
  "Yevgeny Kafelnikov": { "height": 190, "hand": "R", "backhand": "2H" },
  "Carlos Moyá": { "height": 191, "hand": "R", "backhand": "2H" },
- "Patrick Rafter": { "height": 185, "hand": "R", "backhand": "1H" }
+ "Patrick Rafter": { "height": 185, "hand": "R", "backhand": "1H" },
+ "Rod Laver": { "height": 173, "hand": "L", "backhand": "1H" },
+ "Guillermo Vilas": { "height": 180, "hand": "L", "backhand": "1H" },
+ "Stan Smith": { "height": 193, "hand": "R", "backhand": "1H" },
+ "Arthur Ashe": { "height": 185, "hand": "R", "backhand": "1H" },
+ "Ken Rosewall": { "height": 170, "hand": "R", "backhand": "1H" },
+ "Tom Okker": { "height": 177, "hand": "R", "backhand": "1H" },
+ "Manuel Orantes": { "height": 178, "hand": "L", "backhand": "1H" },
+ "Michael Chang": { "height": 175, "hand": "R", "backhand": "2H" },
+ "David Ferrer": { "height": 175, "hand": "R", "backhand": "2H" },
+ "Vitas Gerulaitis": { "height": 183, "hand": "R", "backhand": "1H" },
+ "Brian Gottfried": { "height": 183, "hand": "R", "backhand": "1H" },
+ "José Luis Clerc": { "height": 185, "hand": "R", "backhand": "1H" }
 }

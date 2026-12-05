@@ -12,6 +12,7 @@ And masters.js (this year's Masters 1000 champions) from Wikipedia's page for th
 see update_masters() below.
 And open-era.js (weeks at No. 1, Slam champions since 1968); see update_open_era() below.
 And finals.js (Olympic and ATP Finals singles finals); see update_finals() below.
+And history.js (year-end No. 1s, title leaders, Davis Cup finals); see update_history() below.
 
 If a player in the new top 100 is not in player-details.json, the script looks
 them up on Wikipedia and saves the result there (entries marked "auto"). If
@@ -594,8 +595,8 @@ def parse_no1_weeks(page_html):
 
 
 def no1_details(names):
-    """{name: {height, hand, backhand}} for No. 1 players. Retired ones are kept by hand in
-    no1-details.json; newer ones come from player-details.json, then Wikipedia."""
+    """{name: {height, hand, backhand}} for the Open Era player lists. Retired players are kept
+    by hand in no1-details.json; newer ones come from player-details.json, then Wikipedia."""
     known = {}
     for filename in ("player-details.json", "no1-details.json"):
         data = json.loads((HERE / filename).read_text(encoding="utf-8"))
@@ -734,6 +735,113 @@ def update_finals():
         print(f"\nFINALS NOT UPDATED ({type(e).__name__}: {e}); finals.js kept as it was.")
 
 
+# ---------- Year-end No. 1s, title leaders and Davis Cup finals (history.js) ----------
+
+TITLES_PAGE = "List of tennis title leaders in the Open Era"
+DAVIS_PAGE = "List of Davis Cup champions"
+
+# Countries that appear in these lists, on top of the ones in FINALS_FLAG_NAMES.
+# 'RTF' (Russian Tennis Federation) is how Russia competed in the 2020-21 Davis Cup.
+HISTORY_FLAG_NAMES = {**FINALS_FLAG_NAMES, "Canada": "CAN", "India": "IND", "Mexico": "MEX",
+                      "Slovakia": "SVK", "RTF": "RUS"}
+
+
+def history_code(country):
+    return HISTORY_FLAG_NAMES.get(country, country)
+
+
+def parse_year_end_no1(page_html):
+    """[(year, name, country)] from the 'Year | Player' tables of the No. 1 page."""
+    rows = []
+    for grid in grids(page_html):
+        if not grid or [c["text"] for c in grid[0][:2]] != ["Year", "Player"]:
+            continue
+        for r in grid[1:]:
+            if len(r) >= 2 and re.fullmatch(r"\d{4}", r[0]["text"]) and r[1]["text"]:
+                # The country is either a flag picture or a code in brackets: 'Name (ROU)'.
+                code = re.search(r"\(([A-Z]{3})\)", r[1]["text"])
+                rows.append((int(r[0]["text"]), clean_name(r[1]["text"]),
+                             code.group(1) if code else history_code(r[1]["flag"])))
+    return sorted(rows)
+
+
+def parse_title_leaders(page_html):
+    """[(name, country, singles titles)] of every man with 25 or more, most first. Uses the
+    first 'Player | Singles | Doubles ...' table (the men's), which lists everyone with 25+
+    titles of any kind."""
+    for grid in grids(page_html):
+        if grid and [c["text"] for c in grid[0][:3]] == ["Player", "Singles", "Doubles"]:
+            rows = [(clean_name(r[0]["text"]), history_code(r[0]["flag"]), int(r[1]["text"]))
+                    for r in grid[1:]
+                    if len(r) >= 3 and r[0]["flag"] and r[1]["text"].isdigit() and int(r[1]["text"]) >= 25]
+            return sorted(rows, key=lambda r: (-r[2], r[0]))
+    return []
+
+
+def parse_davis_cup(page_html):
+    """[(year, winner, score, runner-up)] since 1968. The year is text ('2020-21')."""
+    for grid in grids(page_html):
+        if grid and [c["text"] for c in grid[0][:4]] == ["Year", "Winner", "Score", "Runner-up"]:
+            rows = []
+            for r in grid[1:]:
+                # Years without a final have a single note across the row.
+                if len(r) < 4 or not re.match(r"\d{4}", r[0]["text"]) or r[1] is r[3]:
+                    continue
+                if int(r[0]["text"][:4]) < 1968 or not r[2]["text"]:
+                    continue
+                winner, runner_up = (history_code(clean_name(r[i]["text"].replace("◊", ""))) for i in (1, 3))
+                rows.append((r[0]["text"], winner, r[2]["text"].strip(" *†‡"), runner_up))
+            return rows
+    return []
+
+
+def update_history():
+    """Rewrites history.js. Never raises: on any doubt it keeps the existing file."""
+    try:
+        path = HERE / "history.js"
+        old = path.read_text(encoding="utf-8") if path.exists() else ""
+
+        sections = (
+            ("YEAR_END_NO1", NO1_PAGE, parse_year_end_no1,
+             "  { year: %s, name: %s, country: %s, height: %s, hand: %s, backhand: %s },"),
+            ("TITLE_LEADERS", TITLES_PAGE, parse_title_leaders,
+             "  { name: %s, country: %s, titles: %s, height: %s, hand: %s, backhand: %s },"),
+            ("DAVIS_CUP_FINALS", DAVIS_PAGE, parse_davis_cup,
+             "  { year: %s, winner: %s, score: %s, runnerUp: %s },"),
+        )
+        blocks, counts = [], []
+        for const, title, parse, line in sections:
+            page = wiki_get_json({"action": "parse", "page": title, "prop": "text", "redirects": 1})
+            rows = parse(page["parse"]["text"])
+            saved = re.search(r"const %s = \[(.*?)\n\];" % const, old, re.S)
+            saved = saved.group(1) if saved else ""
+            old_count = saved.count("{ ")
+            old_titles = sum(int(n) for n in re.findall(r"titles: (\d+)", saved))
+            new_titles = sum(r[2] for r in rows) if const == "TITLE_LEADERS" else 0
+            # Entries and titles can't disappear, so anything smaller means the page was misread.
+            if not rows or len(rows) < old_count or new_titles < old_titles:
+                print(f"\nHISTORY NOT UPDATED: read {len(rows)} entries for {const}, "
+                      f"but {old_count} are already saved (or titles went down).")
+                return
+            if const != "DAVIS_CUP_FINALS":                # player lists also get height, hand, backhand
+                name_at = 1 if const == "YEAR_END_NO1" else 0
+                details = no1_details(list(dict.fromkeys(r[name_at] for r in rows)))
+                rows = [(*r, *(details[r[name_at]].get(k) for k in ("height", "hand", "backhand")))
+                        for r in rows]
+            lines = [line % tuple(json.dumps(v, ensure_ascii=False) for v in row) for row in rows]
+            blocks.append(f"const {const} = [\n" + "\n".join(lines) + "\n];\n")
+            counts.append(len(rows))
+
+        path.write_text(
+            "// AUTO-GENERATED by update_rankings.py - do not edit by hand.\n"
+            "// Year-end No. 1s, singles title leaders (25 or more) and Davis Cup finals of the\n"
+            "// Open Era, from Wikipedia.\n\n" + "\n".join(blocks), encoding="utf-8")
+        print(f"\nhistory.js updated: {counts[0]} year-end No. 1s, {counts[1]} title leaders, "
+              f"{counts[2]} Davis Cup finals.")
+    except Exception as e:
+        print(f"\nHISTORY NOT UPDATED ({type(e).__name__}: {e}); history.js kept as it was.")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--html", help="read this saved HTML file instead of downloading")
@@ -814,6 +922,7 @@ def main():
         update_masters(page)
         update_open_era()
         update_finals()
+        update_history()
     if auto_added:
         print("\nNew players added automatically (entries marked \"auto\" in player-details.json):")
         for m in auto_added:

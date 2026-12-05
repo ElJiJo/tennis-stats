@@ -14,7 +14,7 @@ Open `index.html` in a browser (all the site files must be in the same folder).
   so they only need adding once: by hand, or automatically for new players (see below).
 - `.github/workflows/update-rankings.yml` runs the script every Thursday at noon Eastern time and
   commits any changes to `players.js`, `player-details.json`, `grand-slams.js`, `masters.js`,
-  `open-era.js` and `finals.js`. You can also run it from the repo's **Actions** tab ("Run workflow").
+  `open-era.js`, `finals.js` and `history.js`. You can also run it from the repo's **Actions** tab ("Run workflow").
 - A successful (green) run doesn't mean everything updated. Expand the **Refresh players.js**
   step in the run's log and look for `NOT UPDATED`.
 
@@ -37,7 +37,8 @@ every men's singles Grand Slam champion since April 1968, both from Wikipedia. T
 refreshes it. If a page can't be read, or titles or weeks would go down, the file is kept as it
 was and the Action's log says `OPEN ERA NOT UPDATED`.
 
-Height, handedness and backhand of retired No. 1 players are kept by hand in `no1-details.json`.
+Height, handedness and backhand of retired No. 1 players and title leaders are kept by hand in
+`no1-details.json`.
 
 ## Olympic champions and ATP Finals tabs (automatic)
 
@@ -51,6 +52,13 @@ Action's log says `FINALS NOT UPDATED`.
 Lists who has achieved a Career Grand Slam (all four majors), a Career Golden Slam (plus Olympic
 singles gold) and a Career Super Slam (plus the ATP Finals), counting Open Era men's singles only.
 There is no data file of its own: the page works it out from `open-era.js` and `finals.js`.
+
+## Year-end No. 1, Title leaders and Davis Cup tabs (automatic)
+
+These Open Era tabs read `history.js`, from Wikipedia: the year-end No. 1 of every season since
+1973, every man with 25 or more Open Era singles titles, and the Davis Cup finals since 1968.
+The weekly run refreshes it. If a page can't be read, a list would get shorter or titles would go
+down, the file is kept as it was and the Action's log says `HISTORY NOT UPDATED`.
 
 ## Masters 1000 tab (automatic)
 
