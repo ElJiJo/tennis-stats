@@ -11,7 +11,7 @@ const NO1_WEEKS = [
   { name: "John McEnroe", country: "USA", weeks: 170, height: 180, hand: "L", backhand: "1H" },
   { name: "Björn Borg", country: "SWE", weeks: 109, height: 180, hand: "R", backhand: "2H" },
   { name: "Andre Agassi", country: "USA", weeks: 101, height: 180, hand: "R", backhand: "2H" },
-  { name: "Jannik Sinner", country: "ITA", weeks: 95, height: 188, hand: "R", backhand: "2H" },
+  { name: "Jannik Sinner", country: "ITA", weeks: 95, height: 191, hand: "R", backhand: "2H" },
   { name: "Lleyton Hewitt", country: "AUS", weeks: 80, height: 178, hand: "R", backhand: "2H" },
   { name: "Stefan Edberg", country: "SWE", weeks: 72, height: 188, hand: "R", backhand: "1H" },
   { name: "Carlos Alcaraz", country: "ESP", weeks: 66, height: 183, hand: "R", backhand: "2H" },
