@@ -46,6 +46,12 @@ Olympics since 1988 and every ATP Finals since 1970, from Wikipedia. The weekly 
 If a page can't be read, or either list would get shorter, the file is kept as it was and the
 Action's log says `FINALS NOT UPDATED`.
 
+## Career Slams tab (automatic)
+
+Lists who has achieved a Career Grand Slam (all four majors), a Career Golden Slam (plus Olympic
+singles gold) and a Career Super Slam (plus the ATP Finals), counting Open Era men's singles only.
+There is no data file of its own: the page works it out from `open-era.js` and `finals.js`.
+
 ## Masters 1000 tab (automatic)
 
 The weekly run also refreshes `masters.js`: the singles champions of the current year's nine

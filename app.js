@@ -522,6 +522,69 @@ function renderAtpFinals() {
     ATP_FINALS);
 }
 
+// ---------- Career Slams ----------
+// Worked out from open-era.js and finals.js, so it updates whenever they do.
+
+// The first year each player won each title: { "Andre Agassi": { country, won: { ao: 1995, ... } } }
+function firstWins() {
+  const players = {};
+  const add = (name, country, key, year) => {
+    const p = players[name] = players[name] || { name, country, won: {} };
+    p.won[key] = Math.min(year, p.won[key] ?? year);
+  };
+  SLAM_CHAMPIONS.forEach(season => SLAMS.forEach(slam =>
+    season[slam.key].forEach(([name, country]) => add(name, country, slam.key, season.year))));
+  OLYMPIC_FINALS.forEach(f => add(f.champion, f.country, "gold", f.year));
+  ATP_FINALS.forEach(f => add(f.champion, f.country, "finals", f.year));
+  return Object.values(players);
+}
+
+function renderCareerSlams() {
+  const grand = SLAMS.map(s => ({ key: s.key, title: s.short }));
+  const golden = [...grand, { key: "gold", title: "Olympics" }];
+  const levels = [
+    { title: "Career Grand Slam", needs: grand,
+      intro: "Won all four Grand Slam tournaments at least once." },
+    { title: "Career Golden Slam", needs: golden,
+      intro: "A Career Grand Slam plus Olympic singles gold." },
+    { title: "Career Super Slam", needs: [...golden, { key: "finals", title: "ATP Finals" }],
+      intro: "A Career Golden Slam plus the ATP Finals." },
+  ];
+  const players = firstWins();
+
+  const card = ({ title, needs, intro }) => {
+    // The year the set was completed is the latest of the first wins.
+    const rows = players
+      .filter(p => needs.every(n => p.won[n.key]))
+      .map(p => ({ ...p, completed: Math.max(...needs.map(n => p.won[n.key])) }))
+      .sort((a, b) => a.completed - b.completed || a.name.localeCompare(b.name));
+    return `
+      <div class="card">
+        <h2>${title}</h2>
+        <p class="muted">${intro} ${rows.length} ${rows.length === 1 ? "player" : "players"}.</p>
+        <div class="table-scroll">
+          <table class="champions-table">
+            <thead><tr><th>Player</th>${needs.map(n => `<th class="num">${n.title}</th>`).join("")}<th class="num">Completed</th></tr></thead>
+            <tbody>${rows.map(p => `
+              <tr>
+                <td>${flag(p.country)} ${p.name}</td>
+                ${needs.map(n => `<td class="num">${p.won[n.key]}</td>`).join("")}
+                <td class="num total">${p.completed}</td>
+              </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+  };
+
+  document.getElementById("careerslams").innerHTML = `
+    <div class="card">
+      <p class="muted">Men's singles titles of the Open Era only. Each column shows the year the player first won that title.
+        AO = Australian Open, RG = Roland Garros, W = Wimbledon, USO = US Open.</p>
+    </div>
+    ${levels.map(card).join("")}`;
+}
+
 // ---------- Tab switching ----------
 
 function setupTabs() {
@@ -570,7 +633,7 @@ function renderMeta() {
 // ---------- Start ----------
 // Each step runs on its own, so one problem can't blank the whole page.
 
-[renderMeta, renderTop100, setupSearch, renderLefties, renderOneHanders, renderCountries, renderHeight, renderAge, renderSlams, renderMasters, renderNo1, renderTitles, renderChampions, renderOlympics, renderAtpFinals, setupTabs, setupThemeToggle]
+[renderMeta, renderTop100, setupSearch, renderLefties, renderOneHanders, renderCountries, renderHeight, renderAge, renderSlams, renderMasters, renderNo1, renderTitles, renderChampions, renderOlympics, renderAtpFinals, renderCareerSlams, setupTabs, setupThemeToggle]
   .forEach(step => {
     try {
       step();
