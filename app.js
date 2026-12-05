@@ -54,6 +54,19 @@ function cmToFeetInches(cm) {
   return `${Math.floor(totalInches / 12)}'${totalInches % 12}"`;
 }
 
+// Ages are worked out from the birth date ("1997-04-20") on the day the page is viewed,
+// so they stay right between ranking updates. A player without a birth date shows "-".
+function age(born) {
+  const [year, month, day] = born.split("-").map(Number);
+  const today = new Date();
+  const hadBirthday = today.getMonth() + 1 > month || (today.getMonth() + 1 === month && today.getDate() >= day);
+  return today.getFullYear() - year - (hadBirthday ? 0 : 1);
+}
+
+function ageLabel(born) {
+  return born ? age(born) : "-";
+}
+
 // "L" -> a "Left" label, "1H" -> a "One-handed" label; "-" if unknown.
 function handLabel(hand) {
   return hand === null ? "-" : hand === "L" ? '<span class="pill">Left</span>' : "Right";
@@ -77,13 +90,14 @@ function playersTable(players, extras = []) {
       <td class="num">${p.rank}</td>
       <td>${p.name}</td>
       <td class="center">${flag(p.country)}</td>
-      <td class="num">${p.height} cm</td>
+      <td class="num">${ageLabel(p.born)}</td>
+      <td class="num">${p.height === null ? "-" : p.height + " cm"}</td>
       ${columns.map(c => `<td>${c.cell(p)}</td>`).join("")}
     </tr>`).join("");
   return `
     <div class="table-scroll">
       <table>
-        <thead><tr><th class="num">Rank</th><th>Player</th><th class="center">Country</th><th class="num">Height</th>${columns.map(c => `<th>${c.title}</th>`).join("")}</tr></thead>
+        <thead><tr><th class="num">Rank</th><th>Player</th><th class="center">Country</th><th class="num">Age</th><th class="num">Height</th>${columns.map(c => `<th>${c.title}</th>`).join("")}</tr></thead>
         <tbody>${rows}</tbody>
       </table>
     </div>`;
@@ -133,6 +147,7 @@ function renderTop100() {
       <td class="num">${p.rank}</td>
       <td>${p.name}</td>
       <td class="center">${flag(p.country)}</td>
+      <td class="num">${ageLabel(p.born)}</td>
       <td class="num">${p.height === null ? "-" : p.height + " cm"}</td>
       <td>${handLabel(p.hand)}</td>
       <td>${backhandLabel(p.backhand)}</td>
@@ -148,7 +163,7 @@ function renderTop100() {
         <table>
           <thead><tr>
             <th class="num">Rank</th><th>Player</th><th class="center">Country</th>
-            <th class="num">Height</th><th>Plays</th><th>Backhand</th><th class="num">Points</th>
+            <th class="num">Age</th><th class="num">Height</th><th>Plays</th><th>Backhand</th><th class="num">Points</th>
           </tr></thead>
           <tbody>${rows}</tbody>
         </table>
@@ -248,6 +263,42 @@ function renderHeight() {
     <div class="card">
       <h2>All players, tallest first</h2>
       ${playersTable(byHeight, ["hand", "backhand"])}
+    </div>`;
+}
+
+// ---------- Average age ----------
+// Uses every player in the ranking: birth dates come with the ranking itself.
+
+function renderAge() {
+  const panel = document.getElementById("age");
+  // Oldest first: an earlier birth date sorts first.
+  const byAge = PLAYERS.filter(p => p.born).sort((a, b) => a.born.localeCompare(b.born) || a.rank - b.rank);
+  if (!byAge.length) {
+    panel.innerHTML = `<div class="card"><p class="muted">Ages will appear after the next ranking update.</p></div>`;
+    return;
+  }
+
+  // Averaged with fractions of a year, not the whole ages shown in the tables.
+  const YEAR_MS = 365.2425 * 24 * 60 * 60 * 1000;
+  const average = byAge.reduce((sum, p) => sum + (Date.now() - new Date(p.born)) / YEAR_MS, 0) / byAge.length;
+
+  const miniList = list => `
+    <table><tbody>
+      ${list.map(p => `<tr><td>${p.name}</td><td class="num">${age(p.born)}</td></tr>`).join("")}
+    </tbody></table>`;
+
+  panel.innerHTML = `
+    <div class="card">
+      <div class="big-number">${average.toFixed(1)} years</div>
+      <p class="muted">average age of the top 100.</p>
+    </div>
+    <div class="two-cols">
+      <div class="card"><h2>Oldest 5</h2>${miniList(byAge.slice(0, 5))}</div>
+      <div class="card"><h2>Youngest 5</h2>${miniList(byAge.slice(-5).reverse())}</div>
+    </div>
+    <div class="card">
+      <h2>All players, oldest first</h2>
+      ${playersTable(byAge, ["hand", "backhand"])}
     </div>`;
 }
 
@@ -519,7 +570,7 @@ function renderMeta() {
 // ---------- Start ----------
 // Each step runs on its own, so one problem can't blank the whole page.
 
-[renderMeta, renderTop100, setupSearch, renderLefties, renderOneHanders, renderCountries, renderHeight, renderSlams, renderMasters, renderNo1, renderTitles, renderChampions, renderOlympics, renderAtpFinals, setupTabs, setupThemeToggle]
+[renderMeta, renderTop100, setupSearch, renderLefties, renderOneHanders, renderCountries, renderHeight, renderAge, renderSlams, renderMasters, renderNo1, renderTitles, renderChampions, renderOlympics, renderAtpFinals, setupTabs, setupThemeToggle]
   .forEach(step => {
     try {
       step();

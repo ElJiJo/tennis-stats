@@ -4,7 +4,7 @@ Open `index.html` in a browser (all the site files must be in the same folder).
 
 ## How the data stays up to date
 
-- `update_rankings.py` downloads the current ATP top 100 (rank, name, country) from
+- `update_rankings.py` downloads the current ATP top 100 (rank, name, country, birth date) from
   Tennis Abstract and rewrites `players.js`. It needs only Python 3, no installs.
 - Ranking points come from ESPN's public rankings feed (not an officially documented one).
   If it can't be read or is for a different week, the Action's log says `POINTS NOT UPDATED`

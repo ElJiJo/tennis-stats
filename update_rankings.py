@@ -2,7 +2,7 @@
 """
 Refreshes players.js with the current ATP top 100.
 
-  rank / name / country  -> scraped from Tennis Abstract (updated weekly)
+  rank / name / country / birth date -> scraped from Tennis Abstract (updated weekly)
   ranking points         -> ESPN's public rankings feed
   height / hand / backhand -> read from player-details.json (these never change)
 
@@ -139,18 +139,19 @@ def lookup_new_player(name):
 
 
 def parse_rankings(page):
-    """Returns (list of {rank, name, country}, last_update_string)."""
+    """Returns (list of {rank, name, country, born}, last_update_string)."""
     text = re.sub(r"<[^>]+>", " ", page)          # drop tags
     text = html.unescape(text)
     text = re.sub(r"\s+", " ", text)
 
     # A row looks like:  1 Alexander Zverev GER 1997-04-20
-    row = re.compile(r"(?<!\d)(\d{1,3}) ([^\d]+?) ([A-Z]{3}) \d{4}-\d{2}-\d{2}")
+    row = re.compile(r"(?<!\d)(\d{1,3}) ([^\d]+?) ([A-Z]{3}) (\d{4}-\d{2}-\d{2})")
     rows = {}
     for m in row.finditer(text):
         rank = int(m.group(1))
         if 1 <= rank <= 100 and rank not in rows:
-            rows[rank] = {"rank": rank, "name": m.group(2).strip(), "country": m.group(3)}
+            rows[rank] = {"rank": rank, "name": m.group(2).strip(), "country": m.group(3),
+                          "born": m.group(4)}
 
     updated = re.search(r"Last update:\s*(\d{4}-\d{2}-\d{2})", text)
     return [rows[r] for r in sorted(rows)], (updated.group(1) if updated else "unknown")
@@ -782,12 +783,12 @@ def main():
             name, height, hand, backhand = p["name"], None, None, None
             missing.append(f'{p["rank"]}. {p["name"]} ({p["country"]})')
         rows.append({"rank": p["rank"], "name": name, "source_name": p["name"], "country": p["country"],
-                     "height": height, "hand": hand, "backhand": backhand})
+                     "born": p["born"], "height": height, "hand": hand, "backhand": backhand})
 
     points = {} if args.no_lookup else ranking_points(rows, updated)
     lines = [
-        "  { rank: %d, name: %s, country: %s, height: %s, hand: %s, backhand: %s, points: %s },"
-        % (r["rank"], json.dumps(r["name"]), json.dumps(r["country"]), json.dumps(r["height"]),
+        "  { rank: %d, name: %s, country: %s, born: %s, height: %s, hand: %s, backhand: %s, points: %s },"
+        % (r["rank"], json.dumps(r["name"]), json.dumps(r["country"]), json.dumps(r["born"]), json.dumps(r["height"]),
            json.dumps(r["hand"]), json.dumps(r["backhand"]), json.dumps(points.get(r["name"])))
         for r in rows
     ]
