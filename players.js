@@ -3,7 +3,7 @@
 // and run the script again.
 // A null height means the player is new and not yet in player-details.json.
 
-const LAST_UPDATED = "2026-11-30"; // date of the source rankings
+const LAST_UPDATED = "2026-12-07"; // date of the source rankings
 
 const PLAYERS = [
   { rank: 1, name: "Alexander Zverev", country: "GER", born: "1997-04-20", height: 198, hand: "R", backhand: "2H", points: 10350 },
