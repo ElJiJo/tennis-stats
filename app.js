@@ -377,6 +377,41 @@ function renderMasters() {
     </div>`;
 }
 
+// ---------- Tab 8: Singles titles this year ----------
+// Data comes from titles-year.js: every man with at least one singles title this year,
+// most titles first, split by tournament level.
+
+function renderYearTitles() {
+  const position = positions(YEAR_TITLE_LEADERS, p => p.total);
+  const total = YEAR_TITLE_LEADERS.reduce((sum, p) => sum + p.total, 0);
+  const cell = n => (n ? n : '<span class="muted">-</span>');
+  document.getElementById("yeartitles").innerHTML = `
+    <div class="card">
+      <h2>${TITLES_YEAR} singles title leaders</h2>
+      <p class="muted">${total} singles titles won so far this year by ${YEAR_TITLE_LEADERS.length} players, ordered by titles won.
+        GS = Grand Slam, ATP F = ATP Finals, M1000 = Masters 1000.</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th class="num">#</th><th>Player</th><th class="center">Country</th>
+            <th class="num">GS</th><th class="num">ATP F</th><th class="num">M1000</th><th class="num">500</th><th class="num">250</th><th class="num">Titles</th></tr></thead>
+          <tbody>${YEAR_TITLE_LEADERS.map((p, i) => `
+            <tr>
+              <td class="num">${position[i]}</td>
+              <td>${p.name}</td>
+              <td class="center">${flag(p.country)}</td>
+              <td class="num">${cell(p.gs)}</td>
+              <td class="num">${cell(p.finals)}</td>
+              <td class="num">${cell(p.masters)}</td>
+              <td class="num">${cell(p.atp500)}</td>
+              <td class="num">${cell(p.atp250)}</td>
+              <td class="num total">${p.total}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
 // ---------- Open Era tabs ----------
 // Data comes from open-era.js.
 
@@ -711,7 +746,7 @@ function renderMeta() {
 // ---------- Start ----------
 // Each step runs on its own, so one problem can't blank the whole page.
 
-[renderMeta, renderTop100, setupSearch, renderLefties, renderOneHanders, renderCountries, renderHeight, renderAge, renderSlams, renderMasters, renderNo1, renderTitles, renderChampions, renderOlympics, renderAtpFinals, renderCareerSlams, renderYearEnd, renderLeaders, renderDavisCup, setupTabs, setupThemeToggle]
+[renderMeta, renderTop100, setupSearch, renderLefties, renderOneHanders, renderCountries, renderHeight, renderAge, renderSlams, renderMasters, renderYearTitles, renderNo1, renderTitles, renderChampions, renderOlympics, renderAtpFinals, renderCareerSlams, renderYearEnd, renderLeaders, renderDavisCup, setupTabs, setupThemeToggle]
   .forEach(step => {
     try {
       step();
