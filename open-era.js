@@ -26,10 +26,10 @@ const NO1_WEEKS = [
   { name: "Marat Safin", country: "RUS", weeks: 9, height: 194, hand: "R", backhand: "2H" },
   { name: "John Newcombe", country: "AUS", weeks: 8, height: 183, hand: "R", backhand: "1H" },
   { name: "Juan Carlos Ferrero", country: "ESP", weeks: 8, height: 183, hand: "R", backhand: "2H" },
+  { name: "Alexander Zverev", country: "GER", weeks: 7, height: 198, hand: "R", backhand: "2H" },
   { name: "Thomas Muster", country: "AUT", weeks: 6, height: 180, hand: "L", backhand: "1H" },
   { name: "Marcelo Ríos", country: "CHI", weeks: 6, height: 175, hand: "L", backhand: "2H" },
   { name: "Yevgeny Kafelnikov", country: "RUS", weeks: 6, height: 190, hand: "R", backhand: "2H" },
-  { name: "Alexander Zverev", country: "GER", weeks: 6, height: 198, hand: "R", backhand: "2H" },
   { name: "Carlos Moyá", country: "ESP", weeks: 2, height: 191, hand: "R", backhand: "2H" },
   { name: "Patrick Rafter", country: "AUS", weeks: 1, height: 185, hand: "R", backhand: "1H" },
 ];
